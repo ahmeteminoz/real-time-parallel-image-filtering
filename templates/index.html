@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Filtre Karşılaştırma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Barlow:wght@300;400;600;700;900&family=Barlow+Condensed:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:       #0a0b0d;
+    --surface:  #111318;
+    --border:   #1e2229;
+    --seri:     #e04040;
+    --paralel:  #30d870;
+    --accent:   #f0c040;
+    --muted:    #4a5060;
+    --text:     #d8dce8;
+    --text-dim: #6a7080;
+    --bar-bg:   #1a1d24;
+    --mono:     'Share Tech Mono', monospace;
+    --sans:     'Barlow', sans-serif;
+    --cond:     'Barlow Condensed', sans-serif;
+  }
+
+  [data-theme="light"] {
+    --bg:       #f2f3f5;
+    --surface:  #ffffff;
+    --border:   #d4d8e0;
+    --seri:     #c82020;
+    --paralel:  #18a050;
+    --accent:   #c08000;
+    --muted:    #8a90a0;
+    --text:     #1a1d24;
+    --text-dim: #6a7080;
+    --bar-bg:   #e0e3ea;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background .25s, color .25s;
+  }
+
+  /* ── HEADER ── */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 24px 40px 20px;
+    display: flex;
+    align-items: flex-end;
+    gap: 32px;
+    position: relative;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 40px,
+      rgba(255,255,255,0.012) 40px,
+      rgba(255,255,255,0.012) 41px
+    );
+    pointer-events: none;
+  }
+
+  .header-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .header-title {
+    font-family: var(--cond);
+    font-size: clamp(22px, 3vw, 38px);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1;
+    color: var(--text);
+  }
+  .header-title span { color: var(--accent); }
+
+  .system-badge {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    text-align: right;
+    line-height: 1.8;
+  }
+  .system-badge strong { color: var(--accent); }
+
+  /* ── CONTROLS ── */
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .mod-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  select#modSec {
+    appearance: none;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 13px;
+    padding: 9px 36px 9px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    outline: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0l6 8 6-8z' fill='%234a5060'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    transition: border-color .2s;
+  }
+  select#modSec:focus { border-color: var(--accent); }
+
+  .btn {
+    font-family: var(--cond);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 10px 28px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: opacity .15s, transform .1s;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  #btnBasla {
+    background: var(--accent);
+    color: #0a0b0d;
+  }
+  #btnDur {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    display: none;
+  }
+  #btnDur:hover { border-color: var(--seri); color: var(--seri); }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background .3s;
+  }
+  .status-dot.live { background: var(--paralel); animation: pulse 1.4s infinite; }
+  .status-dot.seri-live { background: var(--seri); animation: pulse 1.4s infinite; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.3; }
+  }
+
+  .status-text {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 0;
+    height: calc(100vh - 130px);
+  }
+
+  /* ── VIDEO PANEL ── */
+  .video-panel {
+    position: relative;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  #videoImg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: none;
+  }
+
+  .video-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    color: var(--muted);
+  }
+  .video-placeholder svg { opacity: 0.3; }
+  .video-placeholder p {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+  }
+
+  .video-corner {
+    position: absolute;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.35);
+    padding: 8px 12px;
+  }
+  .video-corner.tl { top: 0; left: 0; border-right: 1px solid rgba(255,255,255,0.08); border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .video-corner.tr { top: 0; right: 0; text-align: right; border-left: 1px solid rgba(255,255,255,0.08); border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .video-corner.bl { bottom: 0; left: 0; border-right: 1px solid rgba(255,255,255,0.08); border-top: 1px solid rgba(255,255,255,0.08); }
+
+  .mod-badge {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: var(--cond);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 2px;
+    display: none;
+  }
+
+  /* ── METRİK PANEL ── */
+  .metrics-panel {
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .metrics-panel::-webkit-scrollbar { width: 4px; }
+  .metrics-panel::-webkit-scrollbar-track { background: transparent; }
+  .metrics-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .panel-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--cond);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-header .accent-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* ── METRİK KARTI ── */
+  .metric-card {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .metric-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-family: var(--mono);
+    font-size: 36px;
+    line-height: 1;
+    font-weight: 400;
+    margin-bottom: 10px;
+    transition: color .3s;
+  }
+  .metric-value .unit {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-left: 4px;
+  }
+
+  .metric-bar-wrap {
+    height: 4px;
+    background: var(--bar-bg);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .metric-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width .4s ease;
+    width: 0%;
+  }
+
+  .metric-sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    margin-top: 5px;
+  }
+
+  /* ── SPEEDUP KARTI ── */
+  .speedup-card {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: none;
+  }
+  .speedup-card.visible { display: block; }
+
+  .speedup-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .speedup-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    width: 36px;
+  }
+  .speedup-value {
+    font-family: var(--mono);
+    font-size: 24px;
+    color: var(--paralel);
+    width: 72px;
+  }
+  .speedup-compare {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    flex: 1;
+  }
+  .speedup-bar-wrap {
+    height: 3px;
+    background: var(--bar-bg);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .speedup-bar-fill {
+    height: 100%;
+    background: var(--paralel);
+    border-radius: 2px;
+    transition: width .4s ease;
+    width: 0%;
+  }
+
+  /* ── WORKER KARTI ── */
+  .worker-card {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: none;
+  }
+  .worker-card.visible { display: block; }
+
+  .worker-pips {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .worker-pip {
+    width: 20px; height: 20px;
+    border-radius: 3px;
+    background: var(--bar-bg);
+    transition: background .3s;
+  }
+  .worker-pip.active { background: var(--paralel); }
+  .worker-pip.system { background: var(--border); }
+
+  /* ── TEMA BUTONU ── */
+  .btn-theme {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 14px;
+    cursor: pointer;
+    transition: border-color .2s, color .2s;
+  }
+  .btn-theme:hover { border-color: var(--accent); color: var(--accent); }
+
+  .theme-icon {
+    font-size: 14px;
+    line-height: 1;
+  }
+  .idle-overlay {
+    padding: 32px 20px;
+    text-align: center;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+  }
+  .idle-overlay p {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    line-height: 1.7;
+  }
+
+  /* ── FILTER INFO ── */
+  .filter-info {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+    margin-top: auto;
+  }
+  .filter-info p {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    line-height: 1.8;
+  }
+  .filter-info strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div>
+    <div class="header-label">Bilgisayar Mühendisliği / Paralel Hesaplama</div>
+    <div class="header-title">
+      Gerçek Zamanlı Filtrenin<br>
+      <span>Paralel</span> ve Seri Karşılaştırması
+    </div>
+  </div>
+  <div class="system-badge">
+    <strong>{{ cpu_count }}</strong> mantıksal çekirdek<br>
+    bilateral(d=9) → medianBlur(7)<br>
+    Flask + OpenCV + psutil
+  </div>
+</header>
+
+<!-- ── CONTROLS ── -->
+<div class="controls">
+  <span class="mod-label">Mod</span>
+
+  <select id="modSec">
+    <option value="seri">Seri İşleme</option>
+    <option value="paralel">Paralel İşleme</option>
+  </select>
+
+  <button class="btn" id="btnBasla" onclick="basla()">▶ Başla</button>
+  <button class="btn" id="btnDur"   onclick="dur()">■ Durdur</button>
+
+  <div class="status-dot" id="statusDot"></div>
+  <span class="status-text" id="statusText">Beklemede</span>
+
+  <button class="btn-theme" id="btnTema" onclick="temaToggle()" title="Tema değiştir">
+    <span class="theme-icon" id="temaIkon">☀</span>
+    <span id="temaYazi">Açık Tema</span>
+  </button>
+</div>
+
+<!-- ── MAIN ── -->
+<div class="main">
+
+  <!-- Video -->
+  <div class="video-panel">
+    <img id="videoImg" alt="Canlı Görüntü">
+
+    <div class="video-placeholder" id="placeholder">
+      <svg width="64" height="64" fill="none" viewBox="0 0 64 64">
+        <rect x="4" y="14" width="56" height="36" rx="4" stroke="#4a5060" stroke-width="2"/>
+        <circle cx="32" cy="32" r="10" stroke="#4a5060" stroke-width="2"/>
+        <circle cx="32" cy="32" r="3" fill="#4a5060"/>
+      </svg>
+      <p>BAŞLA butonuna basın</p>
+    </div>
+
+    <div class="video-corner tl" id="cornerTL">—</div>
+    <div class="video-corner tr" id="cornerTR">FILTRE AKTİF</div>
+    <div class="video-corner bl" id="cornerBL">bilateral(d=9) → medianBlur(7)</div>
+
+    <div class="mod-badge" id="modBadge"></div>
+  </div>
+
+  <!-- Metrikler -->
+  <div class="metrics-panel" id="metricsPanel">
+
+    <div class="panel-header">
+      Metrikler <div class="accent-line"></div>
+    </div>
+
+    <!-- Idle -->
+    <div class="idle-overlay" id="idleOverlay">
+      <svg width="32" height="32" fill="none" viewBox="0 0 32 32">
+        <path d="M16 4v12l8 4" stroke="#4a5060" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="16" cy="16" r="12" stroke="#4a5060" stroke-width="2"/>
+      </svg>
+      <p>Mod seçin ve Başla'ya<br>basarak ölçümü başlatın.</p>
+    </div>
+
+    <!-- FPS -->
+    <div class="metric-card" id="cardFPS" style="display:none">
+      <div class="metric-label">FPS — Kare / Saniye</div>
+      <div class="metric-value" id="valFPS">0.0<span class="unit">fps</span></div>
+      <div class="metric-bar-wrap">
+        <div class="metric-bar-fill" id="barFPS" style="background:var(--accent)"></div>
+      </div>
+      <div class="metric-sub">Hedef: 30 fps</div>
+    </div>
+
+    <!-- İşlem Süresi -->
+    <div class="metric-card" id="cardMS" style="display:none">
+      <div class="metric-label">Kare Başına İşlem Süresi</div>
+      <div class="metric-value" id="valMS">0.0<span class="unit">ms</span></div>
+      <div class="metric-bar-wrap">
+        <div class="metric-bar-fill" id="barMS" style="background:var(--seri)"></div>
+      </div>
+      <div class="metric-sub">Kayan ort. (son 30 kare)</div>
+    </div>
+
+    <!-- CPU -->
+    <div class="metric-card" id="cardCPU" style="display:none">
+      <div class="metric-label">Toplam CPU Kullanımı</div>
+      <div class="metric-value" id="valCPU">0<span class="unit">%</span></div>
+      <div class="metric-bar-wrap">
+        <div class="metric-bar-fill" id="barCPU" style="background:var(--bar-fill,#60b4ff)"></div>
+      </div>
+      <div class="metric-sub" id="subCPU">—</div>
+    </div>
+
+    <!-- Worker (paralel only) -->
+    <div class="worker-card" id="cardWorker">
+      <div class="metric-label">Aktif Worker Process</div>
+      <div class="metric-value" id="valWorker">—<span class="unit">worker</span></div>
+      <div class="worker-pips" id="workerPips"></div>
+    </div>
+
+    <!-- Speedup (paralel only) -->
+    <div class="speedup-card" id="cardSpeedup">
+      <div class="metric-label">Speedup — Paralel / Seri</div>
+
+      <div class="speedup-row">
+        <span class="speedup-tag">FPS</span>
+        <span class="speedup-value" id="valSpeedupFPS">—</span>
+        <span class="speedup-compare" id="cmpSpeedupFPS">— / — fps</span>
+      </div>
+      <div class="speedup-bar-wrap">
+        <div class="speedup-bar-fill" id="barSpeedupFPS"></div>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="speedup-row">
+        <span class="speedup-tag">Süre</span>
+        <span class="speedup-value" id="valSpeedupMS">—</span>
+        <span class="speedup-compare" id="cmpSpeedupMS">— / — ms</span>
+      </div>
+      <div class="speedup-bar-wrap">
+        <div class="speedup-bar-fill" id="barSpeedupMS"></div>
+      </div>
+    </div>
+
+    <!-- Filter info -->
+    <div class="filter-info">
+      <p>
+        <strong>bilateral</strong>(d=9, σ=75) → <strong>medianBlur</strong>(k=7)<br>
+        Renkli BGR çıktı — gürültü azaltma + kenar koruma
+      </p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const CPU_COUNT = {{ cpu_count }};
+  let isRunning   = false;
+  let currentMod  = "seri";
+  let pollTimer   = null;
+
+  // Renk paleti
+  const COLOR = {
+    seri:    "var(--seri)",
+    paralel: "var(--paralel)",
+    accent:  "var(--accent)",
+  };
+
+  function basla() {
+    currentMod = document.getElementById("modSec").value;
+
+    // Seri→Paralel geçişinde referansı kaydet
+    if (currentMod === "paralel") {
+      fetch("/save_seri_ref");
+    }
+
+    fetch(`/start/${currentMod}`)
+      .then(r => r.json())
+      .then(() => {
+        isRunning = true;
+        setUIRunning(true);
+        startPoll();
+      });
+  }
+
+  function dur() {
+    if (currentMod === "seri") {
+      fetch("/save_seri_ref"); // son seri değerini sakla
+    }
+    fetch("/stop").then(() => {
+      isRunning = false;
+      setUIRunning(false);
+      stopPoll();
+    });
+  }
+
+  function setUIRunning(running) {
+    const dot    = document.getElementById("statusDot");
+    const txt    = document.getElementById("statusText");
+    const img    = document.getElementById("videoImg");
+    const ph     = document.getElementById("placeholder");
+    const badge  = document.getElementById("modBadge");
+    const btnB   = document.getElementById("btnBasla");
+    const btnD   = document.getElementById("btnDur");
+    const idle   = document.getElementById("idleOverlay");
+
+    const isSeri = currentMod === "seri";
+
+    if (running) {
+      dot.className   = "status-dot " + (isSeri ? "seri-live" : "live");
+      txt.textContent = isSeri ? "SERİ — Çalışıyor" : "PARALEL — Çalışıyor";
+      img.src         = "/video_feed?" + Date.now();
+      img.style.display = "block";
+      ph.style.display  = "none";
+      badge.textContent = isSeri ? "SERİ MOD" : "PARALEL MOD";
+      badge.style.display = "block";
+      badge.style.background = isSeri ? "rgba(224,64,64,0.75)" : "rgba(48,216,112,0.75)";
+      badge.style.color = "#fff";
+      btnB.style.display = "none";
+      btnD.style.display = "block";
+      idle.style.display = "none";
+
+      // Kartları göster
+      ["cardFPS","cardMS","cardCPU"].forEach(id => {
+        document.getElementById(id).style.display = "block";
+      });
+
+      // Paralele özel kartlar
+      const showPar = !isSeri;
+      document.getElementById("cardWorker").classList.toggle("visible", showPar);
+      document.getElementById("cardSpeedup").classList.toggle("visible", showPar);
+
+      // Bar rengi moda göre
+      document.getElementById("barFPS").style.background =
+        isSeri ? COLOR.seri : COLOR.paralel;
+      document.getElementById("cornerTL").textContent =
+        isSeri ? "MOD: SERİ" : `MOD: PARALEL (${CPU_COUNT} çekirdek)`;
+
+      // Worker pipleri oluştur
+      if (showPar) buildWorkerPips();
+
+    } else {
+      dot.className     = "status-dot";
+      txt.textContent   = "Durduruldu";
+      img.style.display = "none";
+      ph.style.display  = "flex";
+      badge.style.display = "none";
+      btnB.style.display = "block";
+      btnD.style.display = "none";
+    }
+  }
+
+  function buildWorkerPips() {
+    const wrap = document.getElementById("workerPips");
+    wrap.innerHTML = "";
+    const isci = Math.max(2, CPU_COUNT - 2);
+    for (let i = 0; i < CPU_COUNT; i++) {
+      const pip = document.createElement("div");
+      pip.className = "worker-pip" + (i < isci ? " active" : " system");
+      pip.title = i < isci ? `Worker ${i+1}` : "Sistem rezervi";
+      wrap.appendChild(pip);
+    }
+  }
+
+  function startPoll() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(fetchMetrics, 400);
+  }
+  function stopPoll() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = null;
+  }
+
+  function fetchMetrics() {
+    fetch("/metrics")
+      .then(r => r.json())
+      .then(m => updateMetrics(m))
+      .catch(() => {});
+  }
+
+  function bar(pct) { return Math.min(100, Math.max(0, pct)) + "%"; }
+
+  function updateMetrics(m) {
+    if (!m || !isRunning) return;
+
+    const isSeri  = currentMod === "seri";
+    const fps     = m.fps     ?? 0;
+    const sure_ms = m.sure_ms ?? 0;
+    const cpu_pct = m.cpu_pct ?? 0;
+
+    // FPS
+    document.getElementById("valFPS").innerHTML =
+      `${fps.toFixed(1)}<span class="unit">fps</span>`;
+    document.getElementById("barFPS").style.width = bar(fps / 30 * 100);
+
+    // İşlem Süresi
+    document.getElementById("valMS").innerHTML =
+      `${sure_ms.toFixed(1)}<span class="unit">ms</span>`;
+    document.getElementById("barMS").style.width = bar(sure_ms / 500 * 100);
+
+    // CPU
+    document.getElementById("valCPU").innerHTML =
+      `${cpu_pct.toFixed(1)}<span class="unit">%</span>`;
+    document.getElementById("barCPU").style.width = bar(cpu_pct);
+    document.getElementById("subCPU").textContent =
+      isSeri ? "1 iş parçacığı aktif" : `${m.isci_sayisi ?? "?"} worker yük altında`;
+
+    // Köşe
+    document.getElementById("cornerTR").textContent =
+      `${fps.toFixed(1)} FPS  |  ${sure_ms.toFixed(0)} ms`;
+
+    // Speedup (paralel only)
+    if (!isSeri && m.speedup_fps !== undefined) {
+      const sfps = m.speedup_fps;
+      const sms  = m.speedup_sure;
+
+      document.getElementById("valSpeedupFPS").textContent = `x${sfps.toFixed(2)}`;
+      document.getElementById("cmpSpeedupFPS").textContent =
+        `${fps.toFixed(1)} / ${(m.seri_fps ?? 0).toFixed(1)} fps`;
+      document.getElementById("barSpeedupFPS").style.width =
+        bar(sfps / (m.isci_sayisi ?? 1) * 100);
+
+      document.getElementById("valSpeedupMS").textContent = `x${sms.toFixed(2)}`;
+      document.getElementById("cmpSpeedupMS").textContent =
+        `${sure_ms.toFixed(1)} / ${(m.seri_ms ?? 0).toFixed(1)} ms`;
+      document.getElementById("barSpeedupMS").style.width =
+        bar(sms / (m.isci_sayisi ?? 1) * 100);
+
+      // Worker sayısını güncelle
+      if (m.isci_sayisi) {
+        document.getElementById("valWorker").innerHTML =
+          `${m.isci_sayisi}<span class="unit">worker</span>`;
+      }
+    }
+  }
+  function temaToggle() {
+    const html  = document.documentElement;
+    const light = html.getAttribute("data-theme") === "light";
+    if (light) {
+      html.removeAttribute("data-theme");
+      document.getElementById("temaIkon").textContent = "☀";
+      document.getElementById("temaYazi").textContent = "Açık Tema";
+    } else {
+      html.setAttribute("data-theme", "light");
+      document.getElementById("temaIkon").textContent = "☾";
+      document.getElementById("temaYazi").textContent = "Koyu Tema";
+    }
+  }
+</script>
+</body>
+</html>
